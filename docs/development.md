@@ -2,7 +2,13 @@
 
 ## Build
 
-Use macOS or Linux with Go 1.26 or later, Make and `/usr/bin/ssh`.
+Requirements:
+
+- macOS or Linux
+- `/usr/bin/ssh`
+- Go 1.26 or later
+- Make
+
 From the repository root, run:
 
 ```sh
@@ -19,8 +25,13 @@ and a relative `build/agent-ssh` symlink. For a local installation, see
 
 ## Tests
 
-The tests need Python 3.9 or later, `pgrep`, pseudo-terminals, loopback
-networking and a C compiler for Go's race detector.
+Additional requirements:
+
+- Python 3.9 or later
+- `pgrep`
+- Pseudo-terminals
+- Loopback networking
+- A C compiler for Go's race detector
 
 ```sh
 make check

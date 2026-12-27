@@ -15,7 +15,12 @@ as the remote user.
 
 ## Installation
 
-Requirements: macOS or Linux, `/usr/bin/ssh`, Go 1.26 or later and Make.
+Requirements:
+
+- macOS or Linux
+- `/usr/bin/ssh`
+- Go 1.26 or later
+- Make
 
 From the repository root:
 

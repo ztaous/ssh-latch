@@ -6,9 +6,9 @@ administrative tools and other systems.
 
 ## Scope of access
 
-SSH Latch checks the local user ID. Every process running as that user
-with access to the agent socket shares the latch. There is no isolation
-between agents, projects or conversations.
+SSH Latch checks the local user ID. Any process running as that user
+can use the latch if it can reach the agent socket. Access is shared
+across agents and projects.
 
 | Request through `agent-ssh` | Allowed |
 | --- | --- |
@@ -56,8 +56,8 @@ and inherited debug logging. Other SSH sessions are independent.
 
 Use SSH Latch only with trusted agents. A process with your local
 privileges may also be able to use your SSH credentials, connect to
-other control sockets or replace the executable. A foreground terminal
-cannot prove who started `ssh-latch open`.
+other control sockets or replace the executable. A process that controls
+a terminal can run `ssh-latch open` in the foreground.
 
 ### Sockets
 
@@ -116,7 +116,7 @@ Use a fresh terminal for sensitive input.
 ## Command history and output
 
 Keep secrets out of command arguments. Process listings, shell history,
-client transcripts, authentication helpers and remote logs may expose them.
+client logs, authentication helpers and remote logs may expose them.
 
 The activity display omits command text and output. A slow terminal can
 miss events.

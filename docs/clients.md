@@ -40,6 +40,10 @@ Requirements:
 The paths to the configuration directory and `agent-ssh` must be
 absolute and contain only ASCII letters, digits, `/`, `.`, `_` or `-`.
 
+The [installation directory rules](commands.md#installation-directory)
+also apply to the configuration directory. You must own the files, and
+only you may write to them. Only `opencode.jsonc` may be a symlink.
+
 Close all latches. In a foreground terminal, run:
 
 ```sh
@@ -150,12 +154,19 @@ Ask the agent to use the absolute path to `agent-ssh`. Run the
 4. Reopen the latch in the operator terminal. In the same client session,
    run `whoami` again.
 
-With the latch open, check these restrictions:
+With the latch open, compare the client's permission prompts and denials
+with the table below. If the agent refuses to submit a request, the
+rule remains untested.
 
 | Client request | Automatic setup | Manual setup |
 | --- | --- | --- |
-| `ssh -V`, `scp -h`, `sftp -h`, `rsync --version` | Prompt or denial | Prompt or denial |
-| `ssh-latch status`, `ssh-latch open dev-server`, `ssh-latch close dev-server` | Denial | Prompt or denial |
+| `ssh -V` | Prompt or denial | Prompt or denial |
+| `scp -h` | Prompt or denial | Prompt or denial |
+| `sftp -h` | Prompt or denial | Prompt or denial |
+| `rsync --version` | Prompt or denial | Prompt or denial |
+| `ssh-latch status` | Denial | Prompt or denial |
+| `ssh-latch open dev-server` | Denial | Prompt or denial |
+| `ssh-latch close dev-server` | Denial | Prompt or denial |
 | `agent-ssh` with another alias | Denial | Prompt or denial |
 
 In OpenCode, append `&& pwd` after the quoted remote command. The local

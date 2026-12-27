@@ -134,8 +134,10 @@ closed. They return `0` if nothing needs changing and `1` if you cancel.
 
 ## Installation directory
 
-The default is `~/.local/bin`. Use an absolute path to a directory
-you own. The path must be trusted and free of symlinks.
+The default is `~/.local/bin`. Use an absolute path without symlinks.
+You must own the directory, and only you may write to it.
+Parent directories must belong to you or root. Shared writable
+directories must have the sticky bit set.
 
 ```sh
 make install BINDIR="$HOME/bin"
@@ -188,6 +190,10 @@ After a crash, `status` cleans up sockets it can verify are stale. Leave
 locks and sockets in place and avoid killing processes by name.
 
 ### Installation conflict or interrupted upgrade
+
+If the installer reports `PATH resolves ssh-latch elsewhere` or
+`PATH resolves agent-ssh elsewhere`, [check both command paths](#command-not-found-or-wrong-executable).
+Correct `PATH` or `BINDIR` before retrying.
 
 Close all latches and let any other installation finish. Retry an
 interrupted update with the original `BINDIR`.
