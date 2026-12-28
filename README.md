@@ -95,8 +95,9 @@ the [requirements](docs/clients.md#automatic-setup) and close all latches.
 ssh-latch setup opencode dev-server
 ```
 
-Review the proposed rules and instructions before confirming. The rules
-apply across projects. [Verify permissions](docs/clients.md#verify-permissions)
+The preview shows the permission rules and the instructions OpenCode
+will load in every project, even when the latch is closed. Review both
+before confirming. [Verify permissions](docs/clients.md#verify-permissions)
 in a disposable project first.
 
 For a single OpenCode project or Claude Code on macOS, see the

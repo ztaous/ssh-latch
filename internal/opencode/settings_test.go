@@ -68,15 +68,54 @@ func TestEmptyLists(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if bytes.Contains(setup.text, []byte("<!--")) != (before != `{}`) {
+			t.Fatalf("unexpected restoration data for %s: %s", before, setup.text)
+		}
+		if next, err := example.edit(after, setup.text, shared, false); err != nil || next != nil {
+			t.Fatalf("repeated setup for %s: %s %v", before, next, err)
+		}
 		restored, err := teardown.edit(after, setup.text, nil, true)
 		var compact bytes.Buffer
 		if err != nil || json.Compact(&compact, restored) != nil || compact.String() != before {
 			t.Errorf("%s restored as %s: %v", before, restored, err)
 		}
-		stripped, _, _ := bytes.Cut(setup.text, []byte("<!--"))
-		if _, err := teardown.edit(after, stripped, nil, true); err == nil {
-			t.Error("accepted guide without preservation record")
+		if stripped, _, found := bytes.Cut(setup.text, []byte("<!--")); found {
+			if _, err := teardown.edit(after, stripped, nil, true); err == nil {
+				t.Error("accepted guide without preservation record")
+			}
 		}
+	}
+}
+
+func TestExistingGuide(t *testing.T) {
+	before := []byte(`{"instructions":[],"permissions":[{"action":"shell","resource":"*","effect":"ask"}]}`)
+	c := example
+	after, err := c.edit(before, nil, nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := []byte(`# SSH Latch
+
+For approved work on test-host, use only /home/example/.local/bin/agent-ssh test-host 'COMMAND'.
+Keep local commands separate from helper invocations.
+If access is closed, stop and tell the operator. Never open, extend, close
+or replace a latch. Never fall back to direct SSH or transfer tools.
+Verify uncertain results before retrying. Keep all existing approval
+requirements, including those for changes to remote systems.
+
+<!-- Preserve empty arrays: permissions=false instructions=true -->
+`)
+	if next, err := c.edit(after, old, nil, false); err != nil || next != nil {
+		t.Fatalf("existing setup: %s %v", next, err)
+	}
+	restored, err := c.edit(after, old, nil, true)
+	var compact bytes.Buffer
+	if err != nil || !bytes.Equal(c.text, old) || json.Compact(&compact, restored) != nil || !bytes.Equal(compact.Bytes(), before) {
+		t.Fatalf("existing teardown: %s %v", restored, err)
+	}
+	changed := bytes.Replace(old, []byte("Never"), []byte("Always"), 1)
+	if _, err := c.edit(after, changed, nil, true); err == nil {
+		t.Fatal("accepted modified old guide")
 	}
 }
 

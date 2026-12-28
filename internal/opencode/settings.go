@@ -41,6 +41,20 @@ func permissions(helper, alias string) []permission {
 }
 
 func instructions(helper, alias string, keepRules, keepFiles bool) []byte {
+	text := fmt.Appendf(nil, "# SSH Latch\n\nFor approved work on `%s`, use only `%s %s 'COMMAND'`.\n", alias, helper, alias)
+	text = append(text, `
+Run local commands separately. If the latch is closed, stop and tell the user.
+Never manage the latch. Never fall back to direct SSH or file transfers.
+Check uncertain results before retrying. All existing approval rules apply.
+`...)
+	if keepRules || keepFiles {
+		text = fmt.Appendf(text, "\n<!-- Preserve empty arrays: permissions=%t instructions=%t -->\n", keepRules, keepFiles)
+	}
+	return text
+}
+
+// Existing installations must still match byte for byte before removal.
+func previousInstructions(helper, alias string, keepRules, keepFiles bool) []byte {
 	return fmt.Appendf(nil, `# SSH Latch
 
 For approved work on %s, use only %s %s 'COMMAND'.
@@ -218,8 +232,7 @@ func (c *integration) edit(data, currentGuide, sharedData []byte, remove bool) (
 	if err != nil {
 		return nil, err
 	}
-	// Remember explicit empty arrays in the guide so teardown can distinguish
-	// them from settings created by setup without a separate state file.
+	// Only explicit empty arrays need a record to distinguish them from absent settings.
 	keepRules := items != nil && len(items) == 0
 	keepFiles := files != nil && len(files) == 0
 	if currentGuide != nil {
@@ -227,6 +240,9 @@ func (c *integration) edit(data, currentGuide, sharedData []byte, remove bool) (
 		keepFiles = bytes.Contains(currentGuide, []byte("instructions=true"))
 	}
 	c.text = instructions(c.helper, c.alias, keepRules, keepFiles)
+	if currentGuide != nil && bytes.Equal(currentGuide, previousInstructions(c.helper, c.alias, keepRules, keepFiles)) {
+		c.text = currentGuide
+	}
 	rules := permissions(c.helper, c.alias)
 	if currentGuide != nil || index != -1 {
 		if index == -1 && bytes.Equal(currentGuide, c.text) {

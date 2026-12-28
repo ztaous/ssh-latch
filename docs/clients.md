@@ -25,8 +25,9 @@ Replace `dev-server` with your SSH alias. Use the absolute path to
 
 ## OpenCode V2
 
-Use automatic setup for one alias across your profile. To limit the
-rule to one project, use [manual setup](#manual-setup).
+Automatic setup adds permission rules and agent instructions for one
+alias across all projects in your profile. OpenCode loads both even
+when the latch is closed. For a single project, use [manual setup](#manual-setup).
 
 ### Automatic setup
 
@@ -50,12 +51,13 @@ Close all latches. In a foreground terminal, run:
 ssh-latch setup opencode dev-server
 ```
 
-Review the paths, permissions and instructions. Type `yes` to save them.
+The preview lists the affected files, then shows the exact rules and
+the contents of `ssh-latch.md`. Type `yes` to apply the changes.
 
 | File | Setup |
 | --- | --- |
 | `opencode.json` | Adds rules and an instruction reference. Reformats the file. |
-| `ssh-latch.md` | Writes instructions for the agent. |
+| `ssh-latch.md` | Writes agent instructions. A comment lists any empty `permissions` or `instructions` arrays to restore on removal. |
 | `opencode.jsonc` | Reads shared settings without changing the file or symlink. |
 
 `opencode.json` requires plain JSON. `opencode.jsonc` accepts comments

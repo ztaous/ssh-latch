@@ -20,7 +20,7 @@ class Provider(BaseHTTPRequestHandler):
 
     def do_POST(self):
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        self.server.guidance = "Never fall back to direct SSH" in json.dumps(request["messages"])
+        self.server.messages = json.dumps(request["messages"])
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
@@ -208,11 +208,24 @@ def test(home, agent, operator, start, run, terminal):
         def confirm(action, *, answer=b"yes", change=None, code=0):
             term = terminal(action, "opencode", "test-host")
             term.expect(b"Type yes")
-            assert str(agent).encode() in term.output and b"test-host" in term.output
+            preview = term.output.replace(b"\r", b"").decode()
+            assert str(agent) in preview and "test-host" in preview, preview
+            assert "all projects" in preview, preview
+            guide_path = directory / "ssh-latch.md"
+            if action == "setup":
+                assert "while the latch is closed" in preview and "without repeated prompts" in preview
+                assert f"Create {guide_path}" in preview
+            else:
+                assert f"Delete {guide_path}" in preview
+            assert str(personal) in preview and "opencode.jsonc unchanged" in preview, preview
+            instructions = preview.index("Agent instructions (Markdown")
+            assert preview.index("Permission rules") < instructions < preview.index("Type yes")
+            assert "Preserve empty arrays" not in preview
             if change:
                 personal.write_text(change)
             os.write(term.fd, answer + b"\n")
             term.finish(code)
+            return preview
 
         terminal("setup", "opencode", "test-host").finish(1)
         receipt.write_text("ssh-latch " + hashlib.sha256(operator.read_bytes()).hexdigest() + "\n")
@@ -222,7 +235,12 @@ def test(home, agent, operator, start, run, terminal):
         confirm("setup", change='{"share":"disabled","model":"fixture/fixture"}', code=1)
         assert "model" in json.loads(personal.read_text())
         assert not (directory / "ssh-latch.md").exists()
-        confirm("setup")
+        preview = confirm("setup")
+        guide = (directory / "ssh-latch.md").read_text()
+        rules = preview.split("Permission rules (JSON):\n")[1].split("\n\n")[0]
+        assert json.loads(rules) == json.loads(personal.read_text())["permissions"]
+        assert guide in preview and f"{agent} test-host 'COMMAND'" in guide
+        assert "Never fall back to direct SSH" in guide and "<!--" not in guide
         terminal("setup", "opencode", "test-host").finish()
         terminal("setup", "opencode", "other").finish(1)
         term = terminal("teardown", "opencode", "test-host")
@@ -235,7 +253,8 @@ def test(home, agent, operator, start, run, terminal):
         moved.rename(directory)
         with session() as send:
             send(who, "command not sent")
-            assert server.guidance
+            assert json.dumps(guide.strip())[1:-1] in server.messages
+            assert "Preserve empty arrays" not in server.messages
             with latch():
                 terminal("teardown", "opencode", "test-host").finish(1)
                 send(remote="whoami", output="dev\n")
@@ -255,11 +274,12 @@ def test(home, agent, operator, start, run, terminal):
                                 f"{agent} test-host 'git log --grep=push'",
                                 "git push origin main"):
                     send(command, deny=True)
-        confirm("teardown")
+        removal = confirm("teardown")
+        assert rules in removal and guide in removal, removal
         assert json.loads(personal.read_text()) == {"share": "disabled", "model": "fixture/fixture"}
         assert (directory / "opencode.jsonc").is_symlink()
         assert not (directory / "ssh-latch.md").exists()
         with session() as send:
             send("ssh -V")
             send(f"{agent} other whoami", "command not sent")
-            assert not server.guidance
+            assert f"{agent} test-host 'COMMAND'" not in server.messages

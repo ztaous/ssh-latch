@@ -89,6 +89,29 @@ func read(name string) ([]byte, error) {
 	return os.ReadFile(name)
 }
 
+func (c integration) preview(dir string, remove bool) {
+	fmt.Printf("SSH Latch for %s (all projects in this OpenCode profile)\n\n", c.alias)
+	if remove {
+		fmt.Println("Remove the rules and instruction reference shown below.")
+		fmt.Println("Remaining OpenCode permissions will apply to agent-ssh.")
+	} else {
+		fmt.Printf("Allow the installed agent-ssh for %s without repeated prompts.\n", c.alias)
+		fmt.Println("Block ssh-latch commands and other agent-ssh aliases.")
+		fmt.Println("Keep existing restrictions on direct SSH and file transfers.")
+		fmt.Println("OpenCode loads the instructions even while the latch is closed.")
+		fmt.Println("Opening the latch grants shell access as the remote user.")
+	}
+	fmt.Printf("\nWrite %s (reformats JSON)\n", filepath.Join(dir, settings))
+	if remove {
+		fmt.Printf("Delete %s\n", c.guidePath)
+	} else {
+		fmt.Printf("Create %s and add it to OpenCode's instructions.\n", c.guidePath)
+	}
+	fmt.Println("Leave shared opencode.jsonc unchanged.")
+	rules, _ := json.MarshalIndent(permissions(c.helper, c.alias), "", "  ")
+	fmt.Printf("\nPermission rules (JSON):\n%s\n\nAgent instructions (Markdown in %s):\n%s\n", rules, guide, c.text)
+}
+
 func configure(dir, helper, alias, sum string, remove bool) error {
 	before, err := read(settings)
 	if err != nil {
@@ -118,13 +141,7 @@ func configure(dir, helper, alias, sum string, remove bool) error {
 		fmt.Println("No OpenCode changes needed.")
 		return nil
 	}
-	action := "Add"
-	if remove {
-		action = "Remove"
-	}
-	preview, _ := json.MarshalIndent(permissions(helper, alias), "", "  ")
-	fmt.Printf("%s global OpenCode permissions in %s and instructions in %s:\n%s\n\n%s\n",
-		action, filepath.Join(dir, settings), c.guidePath, preview, c.text)
+	c.preview(dir, remove)
 	fmt.Print("Apply these changes? Type yes to confirm: ")
 	answer, err := bufio.NewReader(os.Stdin).ReadString('\n')
 	if err != nil || strings.TrimSpace(answer) != "yes" {
