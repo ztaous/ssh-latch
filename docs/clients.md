@@ -63,8 +63,9 @@ the contents of `ssh-latch.md`. Type `yes` to apply the changes.
 `opencode.json` requires plain JSON. `opencode.jsonc` accepts comments
 and trailing commas.
 
-Setup stops on conflicting rules. Run setup again to check the saved
-entries. To switch aliases, [remove the old rules](#removal) first.
+Setup stops on conflicting rules. Running setup again checks the saved
+entries and leaves the guide unchanged. To update the guide or switch
+aliases, [remove the old rules](#removal) first, then run setup again.
 
 ### Permissions
 
@@ -99,9 +100,10 @@ Example project instructions:
 
 > Run approved commands on `dev-server` with
 > `/home/example/.local/bin/agent-ssh dev-server 'COMMAND'`.
-> If the latch is closed, stop and notify the operator. Never manage the
-> latch or fall back to direct SSH or file transfers. Keep all approval
-> requirements. Check for partial changes before retrying.
+> If the latch is closed, stop and notify the operator.
+> If all four slots are busy, wait for a command to finish before retrying.
+> Never manage the latch or fall back to direct SSH or file transfers.
+> Keep all approval requirements. Check for partial changes before retrying.
 
 ## Claude Code on macOS
 

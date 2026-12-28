@@ -240,6 +240,7 @@ def test(home, agent, operator, start, run, terminal):
         rules = preview.split("Permission rules (JSON):\n")[1].split("\n\n")[0]
         assert json.loads(rules) == json.loads(personal.read_text())["permissions"]
         assert guide in preview and f"{agent} test-host 'COMMAND'" in guide
+        assert "If all four slots are busy, wait for a command to finish before retrying." in guide
         assert "Never fall back to direct SSH" in guide and "<!--" not in guide
         terminal("setup", "opencode", "test-host").finish()
         terminal("setup", "opencode", "other").finish(1)

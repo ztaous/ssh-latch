@@ -87,6 +87,34 @@ func TestEmptyLists(t *testing.T) {
 	}
 }
 
+func TestBusyGuidance(t *testing.T) {
+	before := []byte(`{"permissions":[{"action":"shell","resource":"*","effect":"ask"}]}`)
+	c := example
+	after, err := c.edit(before, nil, nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := []byte("If all four slots are busy, wait for a command to finish before retrying.\n")
+	if bytes.Count(c.text, line) != 1 {
+		t.Fatalf("missing or repeated busy guidance: %s", c.text)
+	}
+	old := bytes.Replace(c.text, line, nil, 1)
+	changed := bytes.Replace(c.text, line, []byte("Retry immediately.\n"), 1)
+	for _, remove := range []bool{false, true} {
+		if _, err := c.edit(after, changed, nil, remove); err == nil {
+			t.Fatal("accepted modified busy guidance")
+		}
+	}
+	if next, err := c.edit(after, old, nil, false); err != nil || next != nil {
+		t.Fatalf("repeated setup replaced the installed guide: %s %v", next, err)
+	}
+	restored, err := c.edit(after, old, nil, true)
+	var compact bytes.Buffer
+	if err != nil || !bytes.Equal(c.text, old) || json.Compact(&compact, restored) != nil || !bytes.Equal(compact.Bytes(), before) {
+		t.Fatalf("teardown of guide without busy guidance: %s %v", restored, err)
+	}
+}
+
 func TestExistingGuide(t *testing.T) {
 	before := []byte(`{"instructions":[],"permissions":[{"action":"shell","resource":"*","effect":"ask"}]}`)
 	c := example

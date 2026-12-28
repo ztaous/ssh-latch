@@ -40,11 +40,13 @@ func permissions(helper, alias string) []permission {
 	}
 }
 
+const busyGuidance = "If all four slots are busy, wait for a command to finish before retrying.\n"
+
 func instructions(helper, alias string, keepRules, keepFiles bool) []byte {
 	text := fmt.Appendf(nil, "# SSH Latch\n\nFor approved work on `%s`, use only `%s %s 'COMMAND'`.\n", alias, helper, alias)
-	text = append(text, `
-Run local commands separately. If the latch is closed, stop and tell the user.
-Never manage the latch. Never fall back to direct SSH or file transfers.
+	text = append(text, "\nRun local commands separately. If the latch is closed, stop and tell the user.\n"...)
+	text = append(text, busyGuidance...)
+	text = append(text, `Never manage the latch. Never fall back to direct SSH or file transfers.
 Check uncertain results before retrying. All existing approval rules apply.
 `...)
 	if keepRules || keepFiles {
@@ -240,8 +242,11 @@ func (c *integration) edit(data, currentGuide, sharedData []byte, remove bool) (
 		keepFiles = bytes.Contains(currentGuide, []byte("instructions=true"))
 	}
 	c.text = instructions(c.helper, c.alias, keepRules, keepFiles)
-	if currentGuide != nil && bytes.Equal(currentGuide, previousInstructions(c.helper, c.alias, keepRules, keepFiles)) {
-		c.text = currentGuide
+	if currentGuide != nil && !bytes.Equal(currentGuide, c.text) {
+		withoutBusy := bytes.Replace(c.text, []byte(busyGuidance), nil, 1)
+		if bytes.Equal(currentGuide, withoutBusy) || bytes.Equal(currentGuide, previousInstructions(c.helper, c.alias, keepRules, keepFiles)) {
+			c.text = currentGuide
+		}
 	}
 	rules := permissions(c.helper, c.alias)
 	if currentGuide != nil || index != -1 {
